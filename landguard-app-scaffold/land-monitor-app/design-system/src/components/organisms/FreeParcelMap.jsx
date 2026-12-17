@@ -107,7 +107,8 @@ const fallbackTiles = {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
     maxZoom: 21,
-    maxNativeZoom: 19,
+    // Esri coverage ends ~z18 in rural areas; overzooming avoids "Map data not available" tiles
+    maxNativeZoom: 18,
   },
   // High-res satellite with road/place labels overlay (turns on at zoom >= 12)
   satelliteLabels: {

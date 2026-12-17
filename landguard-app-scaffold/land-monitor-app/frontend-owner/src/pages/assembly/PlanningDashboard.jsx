@@ -1525,7 +1525,7 @@ export default function PlanningDashboard() {
             <MapContainer center={DEFAULT_CENTER} zoom={14} scrollWheelZoom maxZoom={21} minZoom={2} style={{ width: '100%', height: '100%' }}>
               {/* Base layer */}
               {baseLayer === 'satellite' && (
-                <TileLayer url={fallbackSatellite} attribution="Tiles &copy; Esri" maxZoom={21} maxNativeZoom={19} />
+                <TileLayer url={fallbackSatellite} attribution="Tiles &copy; Esri" maxZoom={21} maxNativeZoom={18} />
               )}
               {baseLayer === 'recent' && (
                 <TileLayer url={satelliteTiles?.url || fallbackSatellite} attribution={satelliteTiles?.attribution || '&copy; Copernicus Sentinel-2 via EE'} maxZoom={21} maxNativeZoom={16} />
@@ -1535,7 +1535,7 @@ export default function PlanningDashboard() {
               )}
               {baseLayer === 'detection' && detectionResult?.tileUrl && (
                 <>
-                  <TileLayer url={fallbackSatellite} attribution="" maxZoom={21} maxNativeZoom={19} />
+                  <TileLayer url={fallbackSatellite} attribution="" maxZoom={21} maxNativeZoom={18} />
                   <TileLayer url={detectionResult.tileUrl} attribution={detectionResult.attribution} maxZoom={21} maxNativeZoom={19} opacity={0.6} />
                 </>
               )}
