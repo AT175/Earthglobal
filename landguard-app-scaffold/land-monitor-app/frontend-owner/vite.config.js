@@ -5,7 +5,7 @@ import { Buffer } from 'buffer';
 
 export default defineConfig({
   resolve: {
-    dedupe: ['styled-components', 'react', 'react-dom', 'react-router-dom'],
+    dedupe: ['styled-components', 'react', 'react-dom', 'react-router-dom', 'i18next', 'react-i18next'],
     alias: {
       buffer: 'buffer',
     },
