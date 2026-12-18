@@ -5,7 +5,7 @@ import {
   AlertTriangle, CheckCircle2, Ruler, ArrowLeftRight, Camera, Video, Radio,
   ChevronRight, Film, ClipboardList, FileText, Building2, Maximize, TrendingUp,
   Leaf, Satellite, Activity, Droplets, Flame, MapPin, TreePine, Thermometer,
-  Beaker, Waves, DollarSign, ShieldCheck, Navigation, Download, Layers, ZapOff, Globe,
+  Beaker, Waves, DollarSign, ShieldCheck, Navigation, Download, Layers, ZapOff, Globe, Zap,
 } from 'lucide-react';
 import { Card, Badge, Button, Skeleton, ParcelMap } from '@earthglobal/design-system';
 import api from '../services/api';
@@ -346,6 +346,8 @@ export default function ParcelDetail() {
   const [capturing, setCapturing] = useState(false);
   const [visitMedia, setVisitMedia] = useState([]);
   const [alertTrends, setAlertTrends] = useState([]);
+  const [electrification, setElectrification] = useState(null);
+  const [loadingElectrification, setLoadingElectrification] = useState(false);
 
   // Monitoring states
   const [monitorData, setMonitorData] = useState({});
@@ -406,6 +408,13 @@ export default function ParcelDetail() {
     api.get(`/parcels/${id}/alert-trends`)
       .then((res) => setAlertTrends(res.data || []))
       .catch(() => {});
+
+    // Fetch night-lights electrification estimate
+    setLoadingElectrification(true);
+    api.get(`/parcels/${id}/electrification`)
+      .then((res) => setElectrification(res.data))
+      .catch(() => {})
+      .finally(() => setLoadingElectrification(false));
   }, [id]);
 
   const captureSatellite = async () => {
@@ -622,6 +631,33 @@ ${data.visitMedia.length > 0 ? '<table><tr><th>Type</th><th>Visit</th><th>Agent<
         status={hasUnverifiedAlert ? 'alert' : 'active'}
         googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}
       />
+
+      {/* ── Electrification estimate (night lights) ── */}
+      <SectionTitle>
+        <Zap size={20} style={{ display: 'inline' }} /> Electrification Estimate
+      </SectionTitle>
+      {loadingElectrification ? (
+        <Card>Estimating electrification from night-lights data...</Card>
+      ) : electrification ? (
+        <Card>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <Badge tone={electrification.classification.level === 'high' ? 'success' : electrification.classification.level === 'low' ? 'error' : 'warning'}>
+              {electrification.classification.label}
+            </Badge>
+            {electrification.distanceToLightKm != null && (
+              <span style={{ color: 'var(--color-text-muted, #718096)', fontSize: '0.9rem' }}>
+                ~{electrification.distanceToLightKm} km to nearest lit area
+              </span>
+            )}
+          </div>
+          <p style={{ marginTop: 8, color: 'var(--color-text-muted, #718096)', fontSize: '0.875rem' }}>
+            {electrification.classification.description}
+          </p>
+          <p style={{ marginTop: 4, color: 'var(--color-text-muted, #718096)', fontSize: '0.75rem' }}>
+            {electrification.note}
+          </p>
+        </Card>
+      ) : null}
 
       {/* ── Vegetation Health (NDVI) ── */}
       <SectionTitle>

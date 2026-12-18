@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const turf = require('@turf/turf');
 const { computeParcelNdvi } = require('../jobs/ndviChangeDetection');
+const { estimateElectrification } = require('../services/nightLights.service');
 
 // GET /parcels — list parcels (role-scoped: owner sees own, sales manager sees all, agent sees assigned)
 exports.listForOwner = async (req, res, next) => {
@@ -103,6 +104,31 @@ exports.update = async (req, res, next) => {
       values
     );
     res.json(formatParcel(result.rows[0]));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /parcels/:id/electrification — night-lights estimate of distance to electrified areas
+exports.electrification = async (req, res, next) => {
+  try {
+    const result = await db.query(
+      `SELECT id, owner_id, ST_X(ST_Centroid(boundary)) AS lng, ST_Y(ST_Centroid(boundary)) AS lat
+       FROM parcels WHERE id = $1`,
+      [req.params.id]
+    );
+    const parcel = result.rows[0];
+    if (!parcel) return res.status(404).json({ error: 'Parcel not found' });
+
+    if (req.user.role === 'owner' && !req.user.isSalesManager && parcel.owner_id !== req.user.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const estimate = await estimateElectrification(parcel.lat, parcel.lng);
+    if (!estimate) {
+      return res.status(503).json({ error: 'Night-lights data unavailable right now. Please try again later.' });
+    }
+    res.json(estimate);
   } catch (err) {
     next(err);
   }
