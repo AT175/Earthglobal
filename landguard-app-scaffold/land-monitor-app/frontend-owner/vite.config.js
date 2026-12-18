@@ -69,35 +69,46 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api/, /^\/socket\.io/],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/.*/i,
+            // EarthGlobal API — always prefer network, short fallback cache
+            urlPattern: /^https:\/\/api\.earthglobal\.(sims-gh\.com|onrender\.com)\/.*$/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',
-              expiration: { maxEntries: 50, maxAgeSeconds: 300 },
+              networkTimeoutSeconds: 10,
+              expiration: { maxEntries: 50, maxAgeSeconds: 60 },
             },
           },
           {
-            urlPattern: /^https:\/\/.*\.onrender\.com\/.*/i,
+            // Auth endpoints — never cache
+            urlPattern: /\/(auth|login|token)\//i,
+            handler: 'NetworkOnly',
+          },
+          {
+            // Basemap tiles — cache aggressively (they rarely change)
+            urlPattern: /^https:\/\/(server\.arcgisonline\.com|.*\.arcgisonline\.com|.*\.tile\.openstreetmap\.org|basemaps\.cartocdn\.com|.*\.cartocdn\.com)\//i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'basemap-tiles',
+              expiration: { maxEntries: 500, maxAgeSeconds: 86400 * 7 },
+            },
+          },
+          {
+            // Satellite / night-light imagery — cache with weekly expiry
+            urlPattern: /^https:\/\/(gibs\.earthdata\.nasa\.gov|.*\.earthdata\.nasa\.gov|.*\.googleapis\.com\/vt\/|maps\.googleapis\.com|khms\d*\.googleapis\.com)\//i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'imagery-tiles',
+              expiration: { maxEntries: 500, maxAgeSeconds: 86400 * 7 },
+            },
+          },
+          {
+            // Everything else cross-origin — network first, brief cache
+            urlPattern: /^https:\/\//i,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'backend-cache',
-              expiration: { maxEntries: 50, maxAgeSeconds: 300 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/.*\.(tile|basemaps)\..*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'map-tiles',
-              expiration: { maxEntries: 200, maxAgeSeconds: 86400 * 7 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/.*\.cloudfront\.net\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'satellite-tiles',
-              expiration: { maxEntries: 200, maxAgeSeconds: 86400 * 7 },
+              cacheName: 'cross-origin',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 100, maxAgeSeconds: 300 },
             },
           },
         ],

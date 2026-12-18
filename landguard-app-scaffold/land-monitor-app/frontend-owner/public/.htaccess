@@ -1,0 +1,29 @@
+# EarthGlobal SPA — routing + cache headers
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Flag hashed build assets for long-lived caching
+  RewriteCond %{REQUEST_URI} ^/assets/
+  RewriteRule .* - [E=EG_ASSET:1]
+
+  # SPA fallback
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # HTML entry point must always revalidate — it references the hashed assets
+  <FilesMatch "\.(html|webmanifest)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Service worker + workbox runtime: never stale, or updates never arrive
+  <FilesMatch "^(sw\.js|registerSW\.js|workbox-[^/]*\.js)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Hashed build assets are immutable — cache for a year
+  Header set Cache-Control "public, max-age=31536000, immutable" env=EG_ASSET
+</IfModule>
